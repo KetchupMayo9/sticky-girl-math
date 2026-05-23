@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#1a1118" />
+<title>Sticky Girl Math</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: #1a1118;
+    color: #f5e6d8;
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    overscroll-behavior-y: contain;
+  }
+  body {
+    min-height: 100vh;
+    padding: max(env(safe-area-inset-top), 16px) 14px max(env(safe-area-inset-bottom), 32px);
+  }
+  .app {
+    max-width: 420px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Header */
+  .header {
+    text-align: center;
+    padding: 4px 0 6px;
+  }
+  .header .wordmark {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+    background: linear-gradient(90deg, #f5c6a0 0%, #e8a0c0 50%, #c0a0e8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .header .tagline {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.6px;
+    color: #8a7a70;
+    margin-top: 4px;
+  }
+
+  /* Cards */
+  .card {
+    background: linear-gradient(160deg, #2a1f28 0%, #251a22 100%);
+    border: 1px solid #3a2a35;
+    border-radius: 18px;
+    padding: 16px;
+    position: relative;
+  }
+  .input-card { padding: 18px 16px 16px; overflow: hidden; }
+  .input-card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #f5c6a0 0%, #e8a0c0 50%, #c0a0e8 100%);
+  }
+
+  /* Labels */
+  .label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    color: #8a7a70;
+    font-weight: 500;
+  }
+  .section-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.6px;
+    color: #6a5a50;
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+
+  /* Inputs */
+  .field { margin-bottom: 12px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label {
+    display: block;
+    margin-bottom: 6px;
+  }
+  .input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .input-wrap .prefix,
+  .input-wrap .suffix {
+    position: absolute;
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    color: #6a5a50;
+    pointer-events: none;
+  }
+  .input-wrap .prefix { left: 14px; }
+  .input-wrap .suffix { right: 14px; }
+  input[type="text"], input[type="number"] {
+    width: 100%;
+    background: #1e161c;
+    border: 1px solid #3a2a35;
+    border-radius: 12px;
+    padding: 12px 14px;
+    color: #f5e6d8;
+    font-family: 'Space Mono', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    -webkit-appearance: none;
+    appearance: none;
+    transition: border-color 0.15s ease;
+  }
+  input[type="text"].name-input {
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 500;
+    font-size: 14px;
+  }
+  input.has-prefix { padding-left: 30px; }
+  input.has-suffix { padding-right: 30px; }
+  input:focus {
+    outline: none;
+    border-color: #e8a0c0;
+  }
+  input::placeholder { color: #5a4a45; font-weight: 400; }
+  /* hide number spinners */
+  input[type=number]::-webkit-inner-spin-button,
+  input[type=number]::-webkit-outer-spin-button {
+    -webkit-appearance: none; margin: 0;
+  }
+  input[type=number] { -moz-appearance: textfield; }
+
+  .row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* Presets */
+  .preset-row {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px 2px 6px;
+    margin: 0 -2px;
+    scrollbar-width: none;
+  }
+  .preset-row::-webkit-scrollbar { display: none; }
+  .chip {
+    flex-shrink: 0;
+    background: #1e161c;
+    border: 1px solid #3a2a35;
+    border-radius: 999px;
+    padding: 8px 14px;
+    color: #e8d5c8;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .chip:active {
+    background: #2a1f28;
+    border-color: #e8a0c0;
+  }
+
+  /* Canvas */
+  .graph-card {
+    padding: 12px 12px 8px;
+  }
+  .graph-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    background: #1e161c;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .empty-state {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: #6a5a50;
+    font-size: 13px;
+    padding: 24px;
+    pointer-events: none;
+  }
+  .empty-state.hidden { display: none; }
+
+  /* Readout strip */
+  .readout-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .readout {
+    background: #1e161c;
+    border: 1px solid #3a2a35;
+    border-radius: 12px;
+    padding: 10px 8px;
+    text-align: center;
+  }
+  .readout .r-label {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: #6a5a50;
+    margin-bottom: 4px;
+  }
+  .readout .r-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: #f5e6d8;
+  }
+  .r-value.pos { color: #a0d8a0; }
+  .r-value.neg { color: #e8a0a0; }
+  .r-value.neutral { color: #f5c6a0; }
+
+  /* Decision card */
+  .decision-card { display: none; }
+  .decision-card.visible { display: block; }
+  .decision-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .decision-emoji {
+    font-size: 28px;
+    line-height: 1;
+  }
+  .decision-headline {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+  .decision-headline.pos { color: #a0d8a0; }
+  .decision-headline.neg { color: #e8a0a0; }
+  .decision-headline.neutral { color: #f5c6a0; }
+  .decision-body {
+    font-size: 14px;
+    color: #e8d5c8;
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
+  .math-block {
+    background: #1e161c;
+    border: 1px solid #3a2a35;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: #c0a0e8;
+    line-height: 1.7;
+    margin-bottom: 12px;
+    white-space: pre-line;
+  }
+  .girl-math {
+    font-style: italic;
+    color: #e8a0c0;
+    font-size: 13.5px;
+    line-height: 1.5;
+    border-left: 2px solid #e8a0c0;
+    padding-left: 10px;
+  }
+
+  /* Share */
+  .share-btn {
+    width: 100%;
+    background: linear-gradient(90deg, #f5c6a0 0%, #e8a0c0 50%, #c0a0e8 100%);
+    color: #1a1118;
+    border: none;
+    border-radius: 14px;
+    padding: 14px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    transition: transform 0.1s ease, opacity 0.15s ease;
+  }
+  .share-btn:active { transform: scale(0.98); }
+  .share-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .toast {
+    position: fixed;
+    bottom: max(env(safe-area-inset-bottom), 24px);
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #2a1f28;
+    border: 1px solid #3a2a35;
+    color: #f5e6d8;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    opacity: 0;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    pointer-events: none;
+    z-index: 100;
+  }
+  .toast.visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .footer {
+    text-align: center;
+    font-size: 10px;
+    color: #5a4a45;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    padding-top: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="header">
+    <div class="wordmark">Sticky Girl Math</div>
+    <div class="tagline">opportunity cost · but make it fun</div>
+  </header>
+
+  <!-- Input Card -->
+  <section class="card input-card">
+    <div class="section-label">the deal</div>
+    <div class="field">
+      <label class="label" for="dealName">Deal name (optional)</label>
+      <div class="input-wrap">
+        <input type="text" id="dealName" class="name-input" placeholder="e.g. that serum I've been eyeing" maxlength="60" />
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label class="label" for="regularPrice">Regular price</label>
+        <div class="input-wrap">
+          <span class="prefix">$</span>
+          <input type="number" id="regularPrice" class="has-prefix" inputmode="decimal" placeholder="0.00" min="0" step="0.01" />
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="salePrice">Sale price</label>
+        <div class="input-wrap">
+          <span class="prefix">$</span>
+          <input type="number" id="salePrice" class="has-prefix" inputmode="decimal" placeholder="0.00" min="0" step="0.01" />
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label class="label" for="discountPct">Or discount</label>
+        <div class="input-wrap">
+          <input type="number" id="discountPct" class="has-suffix" inputmode="decimal" placeholder="0" min="0" max="100" step="1" />
+          <span class="suffix">%</span>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="hourlyRate">Your hourly rate</label>
+        <div class="input-wrap">
+          <span class="prefix">$</span>
+          <input type="number" id="hourlyRate" class="has-prefix" inputmode="decimal" placeholder="0" min="0" step="1" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Presets -->
+  <section>
+    <div class="section-label" style="padding-left: 2px;">try one</div>
+    <div class="preset-row" id="presetRow">
+      <button class="chip" data-preset="boba">☕ $0.21 Boba</button>
+      <button class="chip" data-preset="serum">✨ Serum Sale</button>
+      <button class="chip" data-preset="ship">📦 Free Ship</button>
+      <button class="chip" data-preset="warehouse">👜 Warehouse Sale</button>
+    </div>
+  </section>
+
+  <!-- Graph -->
+  <section class="card graph-card">
+    <div class="graph-wrap">
+      <canvas id="graph"></canvas>
+      <div class="empty-state" id="emptyState">
+        Enter a regular price, sale price, and hourly rate to see your break-even curve.
+      </div>
+    </div>
+    <div class="readout-strip">
+      <div class="readout">
+        <div class="r-label">Your Wait</div>
+        <div class="r-value" id="rWait">— min</div>
+      </div>
+      <div class="readout">
+        <div class="r-label">Net</div>
+        <div class="r-value" id="rNet">$—</div>
+      </div>
+      <div class="readout">
+        <div class="r-label">Break-Even</div>
+        <div class="r-value" id="rBreakeven">— min</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Decision card -->
+  <section class="card decision-card" id="decisionCard">
+    <div class="decision-head">
+      <div class="decision-emoji" id="dEmoji">💅</div>
+      <div class="decision-headline" id="dHeadline">Worth it.</div>
+    </div>
+    <div class="decision-body" id="dBody"></div>
+    <div class="math-block" id="dMath"></div>
+    <div class="girl-math" id="dGirlMath"></div>
+  </section>
+
+  <button class="share-btn" id="shareBtn" disabled>Share the verdict</button>
+
+  <div class="footer">made for the girlies who actually do the math</div>
+</div>
+
+<div class="toast" id="toast">Copied to clipboard</div>
+
+<script>
+(() => {
+  // ---------- State ----------
+  const state = {
+    regular: null,
+    sale: null,
+    rate: null,
+    dealName: "",
+    waitMin: null,        // currently dragged minute value
+    breakevenMin: null,   // computed
+    savings: null,        // regular - sale
+  };
+
+  // ---------- Elements ----------
+  const els = {
+    dealName: document.getElementById('dealName'),
+    regular: document.getElementById('regularPrice'),
+    sale: document.getElementById('salePrice'),
+    discount: document.getElementById('discountPct'),
+    rate: document.getElementById('hourlyRate'),
+    presetRow: document.getElementById('presetRow'),
+    canvas: document.getElementById('graph'),
+    empty: document.getElementById('emptyState'),
+    rWait: document.getElementById('rWait'),
+    rNet: document.getElementById('rNet'),
+    rBreakeven: document.getElementById('rBreakeven'),
+    decisionCard: document.getElementById('decisionCard'),
+    dEmoji: document.getElementById('dEmoji'),
+    dHeadline: document.getElementById('dHeadline'),
+    dBody: document.getElementById('dBody'),
+    dMath: document.getElementById('dMath'),
+    dGirlMath: document.getElementById('dGirlMath'),
+    shareBtn: document.getElementById('shareBtn'),
+    toast: document.getElementById('toast'),
+  };
+
+  const ctx = els.canvas.getContext('2d');
+
+  // ---------- Presets ----------
+  const PRESETS = {
+    boba:      { name: "$0.21 Boba",       regular: 13,    sale: 0.21, rate: 30 },
+    serum:     { name: "Serum Sale",       regular: 120,   sale: 18,   rate: 40 },
+    ship:      { name: "Free Shipping",    regular: 6.90,  sale: 0,    rate: 28 },
+    warehouse: { name: "Warehouse Sale",   regular: 2400,  sale: 480,  rate: 50 },
+  };
+
+  els.presetRow.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-preset]');
+    if (!btn) return;
+    const p = PRESETS[btn.dataset.preset];
+    if (!p) return;
+    els.dealName.value = p.name;
+    els.regular.value = p.regular;
+    els.sale.value = p.sale;
+    els.discount.value = '';
+    els.rate.value = p.rate;
+    state.waitMin = null; // reset drag position
+    recalc();
+  });
+
+  // ---------- Sync sale <-> discount ----------
+  function syncDiscountFromSale() {
+    const r = parseFloat(els.regular.value);
+    const s = parseFloat(els.sale.value);
+    if (r > 0 && s >= 0 && s <= r) {
+      const pct = ((r - s) / r) * 100;
+      els.discount.value = pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(1);
+    }
+  }
+  function syncSaleFromDiscount() {
+    const r = parseFloat(els.regular.value);
+    const d = parseFloat(els.discount.value);
+    if (r > 0 && d >= 0 && d <= 100) {
+      const sale = r * (1 - d / 100);
+      els.sale.value = sale < 0.01 ? 0 : +sale.toFixed(2);
+    }
+  }
+
+  els.regular.addEventListener('input', () => {
+    if (els.discount.value !== '' && (els.sale.value === '' || document.activeElement !== els.sale)) {
+      syncSaleFromDiscount();
+    } else {
+      syncDiscountFromSale();
+    }
+    onInput();
+  });
+  els.sale.addEventListener('input', () => { syncDiscountFromSale(); onInput(); });
+  els.discount.addEventListener('input', () => { syncSaleFromDiscount(); onInput(); });
+  els.rate.addEventListener('input', onInput);
+  els.dealName.addEventListener('input', () => {
+    state.dealName = els.dealName.value.trim();
+    updateShareEnabled();
+  });
+
+  function onInput() {
+    state.waitMin = null;
+    recalc();
+  }
+
+  // ---------- Core recalc ----------
+  function recalc() {
+    const r = parseFloat(els.regular.value);
+    const s = parseFloat(els.sale.value);
+    const h = parseFloat(els.rate.value);
+
+    const valid = Number.isFinite(r) && Number.isFinite(s) && Number.isFinite(h)
+                  && r > 0 && s >= 0 && h > 0 && r > s;
+
+    if (!valid) {
+      state.regular = state.sale = state.rate = null;
+      state.savings = null;
+      state.breakevenMin = null;
+      els.empty.classList.remove('hidden');
+      clearCanvas();
+      resetReadouts();
+      els.decisionCard.classList.remove('visible');
+      updateShareEnabled();
+      return;
+    }
+
+    state.regular = r;
+    state.sale = s;
+    state.rate = h;
+    state.dealName = els.dealName.value.trim();
+    state.savings = r - s;
+    state.breakevenMin = (state.savings / h) * 60;
+
+    // Default the drag dot to half the breakeven if not set
+    if (state.waitMin === null) {
+      state.waitMin = state.breakevenMin * 0.5;
+    }
+    // Clamp to graph range
+    const maxTime = state.breakevenMin * 1.8;
+    state.waitMin = Math.max(0, Math.min(maxTime, state.waitMin));
+
+    els.empty.classList.add('hidden');
+    setupCanvas();
+    drawGraph();
+    updateReadouts();
+    updateDecision();
+    updateShareEnabled();
+  }
+
+  function resetReadouts() {
+    els.rWait.textContent = '— min';
+    els.rWait.className = 'r-value';
+    els.rNet.textContent = '$—';
+    els.rNet.className = 'r-value';
+    els.rBreakeven.textContent = '— min';
+    els.rBreakeven.className = 'r-value';
+  }
+
+  // ---------- Canvas setup ----------
+  let cssW = 0, cssH = 0, dpr = 1;
+  // Plot bounds inside the canvas (in CSS px)
+  const PAD = { top: 28, right: 18, bottom: 26, left: 44 };
+
+  function setupCanvas() {
+    const rect = els.canvas.getBoundingClientRect();
+    cssW = rect.width;
+    cssH = rect.height;
+    dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    els.canvas.width = Math.round(cssW * dpr);
+    els.canvas.height = Math.round(cssH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function clearCanvas() {
+    setupCanvas();
+    ctx.clearRect(0, 0, cssW, cssH);
+  }
+
+  // ---------- Coordinate mapping ----------
+  function plotArea() {
+    return {
+      x: PAD.left,
+      y: PAD.top,
+      w: cssW - PAD.left - PAD.right,
+      h: cssH - PAD.top - PAD.bottom,
+    };
+  }
+
+  function getDomain() {
+    const maxTime = state.breakevenMin * 1.8;
+    // Adaptive Y bounds: net at t=maxTime is savings - (maxTime/60)*rate
+    const netAtMax = state.savings - (maxTime / 60) * state.rate;
+    // savings * 1.2 gives headroom; floor symmetric-ish using actual netAtMax
+    const yMax = state.savings * 1.15;
+    const yMin = netAtMax * 1.15; // negative
+    return { tMin: 0, tMax: maxTime, yMin, yMax };
+  }
+
+  function tToX(t, dom, area) {
+    return area.x + ((t - dom.tMin) / (dom.tMax - dom.tMin)) * area.w;
+  }
+  function yToY(y, dom, area) {
+    return area.y + ((dom.yMax - y) / (dom.yMax - dom.yMin)) * area.h;
+  }
+  function netAt(t) {
+    return state.savings - (t / 60) * state.rate;
+  }
+  function xToT(x, dom, area) {
+    return dom.tMin + ((x - area.x) / area.w) * (dom.tMax - dom.tMin);
+  }
+
+  // ---------- Color helpers ----------
+  function hex(r, g, b) {
+    return `rgb(${r|0}, ${g|0}, ${b|0})`;
+  }
+  // Interpolate green -> amber -> red based on net value
+  function colorForNet(net) {
+    // pos saturation by ratio of net to savings; neg by ratio to |netAtMax|
+    if (net >= 0) {
+      const t = Math.min(1, net / Math.max(0.0001, state.savings));
+      // amber #f5c6a0 (245,198,160) -> green #a0d8a0 (160,216,160)
+      const r = 245 + (160 - 245) * t;
+      const g = 198 + (216 - 198) * t;
+      const b = 160 + (160 - 160) * t;
+      return hex(r, g, b);
+    } else {
+      const dom = getDomain();
+      const t = Math.min(1, -net / Math.max(0.0001, -dom.yMin));
+      // amber -> red #e8a0a0 (232,160,160)
+      const r = 245 + (232 - 245) * t;
+      const g = 198 + (160 - 198) * t;
+      const b = 160 + (160 - 160) * t;
+      return hex(r, g, b);
+    }
+  }
+
+  // ---------- Draw ----------
+  function drawGraph() {
+    const area = plotArea();
+    const dom = getDomain();
+
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    // Zero line (dashed)
+    const yZero = yToY(0, dom, area);
+    ctx.strokeStyle = '#3a2a35';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath();
+    ctx.moveTo(area.x, yZero);
+    ctx.lineTo(area.x + area.w, yZero);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Breakeven vertical (dashed)
+    const xBE = tToX(state.breakevenMin, dom, area);
+    ctx.strokeStyle = '#5a4a45';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 4]);
+    ctx.beginPath();
+    ctx.moveTo(xBE, area.y);
+    ctx.lineTo(xBE, area.y + area.h);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Breakeven label
+    ctx.fillStyle = '#8a7a70';
+    ctx.font = "500 9px 'DM Sans', sans-serif";
+    ctx.textAlign = 'center';
+    ctx.fillText('BREAK-EVEN', xBE, area.y - 10);
+    ctx.font = "700 10px 'Space Mono', monospace";
+    ctx.fillStyle = '#f5c6a0';
+    ctx.fillText(fmtMin(state.breakevenMin), xBE, area.y - 1);
+
+    // Curve endpoints
+    const x0 = tToX(0, dom, area);
+    const y0 = yToY(state.savings, dom, area);
+    const x1 = tToX(dom.tMax, dom, area);
+    const y1 = yToY(netAt(dom.tMax), dom, area);
+
+    // --- Fill area under curve, split at zero crossing for color ---
+    // Positive segment fill: from x0,y0 down to xBE,yZero, back along zero to x0,yZero
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(xBE, yZero);
+    ctx.lineTo(x0, yZero);
+    ctx.closePath();
+    const posGrad = ctx.createLinearGradient(x0, area.y, x0, yZero);
+    posGrad.addColorStop(0, 'rgba(160, 216, 160, 0.22)');
+    posGrad.addColorStop(1, 'rgba(245, 198, 160, 0.05)');
+    ctx.fillStyle = posGrad;
+    ctx.fill();
+
+    // Negative segment fill
+    ctx.beginPath();
+    ctx.moveTo(xBE, yZero);
+    ctx.lineTo(x1, y1);
+    ctx.lineTo(x1, yZero);
+    ctx.closePath();
+    const negGrad = ctx.createLinearGradient(xBE, yZero, xBE, area.y + area.h);
+    negGrad.addColorStop(0, 'rgba(245, 198, 160, 0.05)');
+    negGrad.addColorStop(1, 'rgba(232, 160, 160, 0.22)');
+    ctx.fillStyle = negGrad;
+    ctx.fill();
+
+    // --- Curve (gradient stroke green -> amber -> red) ---
+    const strokeGrad = ctx.createLinearGradient(x0, 0, x1, 0);
+    strokeGrad.addColorStop(0, '#a0d8a0');
+    strokeGrad.addColorStop(0.5, '#f5c6a0');
+    strokeGrad.addColorStop(1, '#e8a0a0');
+    ctx.strokeStyle = strokeGrad;
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
+    ctx.stroke();
+
+    // --- Axis labels ---
+    ctx.fillStyle = '#6a5a50';
+    ctx.font = "500 9px 'DM Sans', sans-serif";
+    ctx.textAlign = 'center';
+    // X axis: 0, mid, max
+    ctx.fillText('0', area.x, area.y + area.h + 14);
+    ctx.fillText(fmtMin(dom.tMax / 2), area.x + area.w / 2, area.y + area.h + 14);
+    ctx.fillText(fmtMin(dom.tMax), area.x + area.w, area.y + area.h + 14);
+    ctx.font = "500 9px 'DM Sans', sans-serif";
+    ctx.fillStyle = '#5a4a45';
+    ctx.textAlign = 'center';
+    ctx.fillText('MINUTES WAITED', area.x + area.w / 2, area.y + area.h + 24);
+
+    // Y axis labels: +savings, $0, netAtMax
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#a0d8a0';
+    ctx.font = "700 10px 'Space Mono', monospace";
+    ctx.fillText('+' + fmtMoney(state.savings), area.x - 8, y0 + 3);
+    ctx.fillStyle = '#6a5a50';
+    ctx.fillText('$0', area.x - 8, yZero + 3);
+    ctx.fillStyle = '#e8a0a0';
+    const netMax = netAt(dom.tMax);
+    ctx.fillText(fmtMoney(netMax), area.x - 8, y1 + 3);
+
+    // --- Draggable dot ---
+    drawDot();
+  }
+
+  function drawDot() {
+    const area = plotArea();
+    const dom = getDomain();
+    const t = state.waitMin;
+    const n = netAt(t);
+    const dx = tToX(t, dom, area);
+    const dy = yToY(n, dom, area);
+    const col = colorForNet(n);
+
+    // Glow
+    const glow = ctx.createRadialGradient(dx, dy, 0, dx, dy, 22);
+    glow.addColorStop(0, col.replace('rgb', 'rgba').replace(')', ', 0.45)'));
+    glow.addColorStop(1, col.replace('rgb', 'rgba').replace(')', ', 0)'));
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(dx, dy, 22, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Dot core
+    ctx.fillStyle = col;
+    ctx.strokeStyle = '#1a1118';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(dx, dy, 7, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Live value label above the dot
+    const sign = n >= 0 ? '+' : '−';
+    const label = sign + fmtMoney(Math.abs(n));
+    ctx.font = "700 12px 'Space Mono', monospace";
+    ctx.textAlign = 'center';
+    // bg pill
+    const padX = 7, padY = 4;
+    const metrics = ctx.measureText(label);
+    const lw = metrics.width + padX * 2;
+    const lh = 18;
+    let lx = dx - lw / 2;
+    let ly = dy - 22;
+    if (ly < area.y) ly = dy + 12;
+    if (lx < area.x) lx = area.x;
+    if (lx + lw > area.x + area.w) lx = area.x + area.w - lw;
+    ctx.fillStyle = 'rgba(26, 17, 24, 0.92)';
+    roundRect(ctx, lx, ly - lh + 4, lw, lh, 6);
+    ctx.fill();
+    ctx.fillStyle = col;
+    ctx.fillText(label, lx + lw / 2, ly - 3);
+  }
+
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  // ---------- Readouts ----------
+  function updateReadouts() {
+    const n = netAt(state.waitMin);
+    els.rWait.textContent = fmtMin(state.waitMin);
+    els.rWait.className = 'r-value';
+
+    const sign = n >= 0 ? '+' : '−';
+    els.rNet.textContent = sign + fmtMoney(Math.abs(n));
+    els.rNet.className = 'r-value ' + (n > 0.005 ? 'pos' : (n < -0.005 ? 'neg' : 'neutral'));
+
+    els.rBreakeven.textContent = fmtMin(state.breakevenMin);
+    els.rBreakeven.className = 'r-value neutral';
+  }
+
+  // ---------- Decision card ----------
+  function updateDecision() {
+    const n = netAt(state.waitMin);
+    let kind, emoji, headline, body, girl;
+
+    const dealLabel = state.dealName ? `"${state.dealName}"` : 'this deal';
+    const waitLabel = fmtMin(state.waitMin);
+    const beLabel = fmtMin(state.breakevenMin);
+    const savingsLabel = fmtMoney(state.savings);
+    const timeCost = (state.waitMin / 60) * state.rate;
+
+    if (n > 0.5) {
+      kind = 'pos';
+      emoji = '💅';
+      headline = 'Worth it.';
+      body = `You'd net <strong>+${fmtMoney(n)}</strong> after waiting ${waitLabel} for ${dealLabel}. You've got ${fmtMin(state.breakevenMin - state.waitMin)} of cushion before this stops being a win.`;
+      girl = girlMathLine('pos', { dealLabel, savingsLabel, beLabel, waitLabel });
+    } else if (n < -0.5) {
+      kind = 'neg';
+      emoji = '🚫';
+      headline = 'Walk away.';
+      body = `At ${waitLabel}, you're <strong>down ${fmtMoney(Math.abs(n))}</strong>. The deal flipped against you at ${beLabel}. Your time is worth more than the discount.`;
+      girl = girlMathLine('neg', { dealLabel, savingsLabel, beLabel, waitLabel });
+    } else {
+      kind = 'neutral';
+      emoji = '⚖️';
+      headline = 'Break even.';
+      body = `You're right at the line — the savings exactly cover your time. From here, every extra minute costs you real money.`;
+      girl = girlMathLine('neutral', { dealLabel, savingsLabel, beLabel, waitLabel });
+    }
+
+    els.dEmoji.textContent = emoji;
+    els.dHeadline.textContent = headline;
+    els.dHeadline.className = 'decision-headline ' + kind;
+    els.dBody.innerHTML = body;
+
+    const math =
+      `savings = $${state.regular.toFixed(2)} − $${state.sale.toFixed(2)} = $${state.savings.toFixed(2)}\n` +
+      `time cost = (${state.waitMin.toFixed(1)} min ÷ 60) × $${state.rate}/hr = $${timeCost.toFixed(2)}\n` +
+      `net = $${state.savings.toFixed(2)} − $${timeCost.toFixed(2)} = ${n >= 0 ? '+' : '−'}$${Math.abs(n).toFixed(2)}\n` +
+      `break-even at ${beLabel}`;
+    els.dMath.textContent = math;
+
+    els.dGirlMath.textContent = girl;
+    els.decisionCard.classList.add('visible');
+  }
+
+  function girlMathLine(kind, ctx) {
+    const { dealLabel, savingsLabel, beLabel, waitLabel } = ctx;
+    const pools = {
+      pos: [
+        `Girl math: ${savingsLabel} in your pocket is basically a tiny dividend on having taste.`,
+        `Girl math: you waited ${waitLabel} and got paid in serotonin AND discount. Diversified portfolio.`,
+        `Girl math: technically you made money. Treat yourself to a coffee out of the savings — you've earned it.`,
+        `Girl math: this is the rare case where the math AND the dopamine agree. Send screenshots.`,
+      ],
+      neg: [
+        `Girl math: that's not a sale, that's a part-time job. Close the tab.`,
+        `Girl math: you're not saving ${savingsLabel}, you're spending your evening for less than minimum wage.`,
+        `Girl math: the deal expired the moment your time did. Mourn it. Move on.`,
+        `Girl math: ${dealLabel} is gaslighting you. Your hourly rate is louder.`,
+      ],
+      neutral: [
+        `Girl math: you broke even. The universe is asking what you really want here.`,
+        `Girl math: one more minute and this becomes a loss. The clock is doing the work for you.`,
+        `Girl math: you are exactly at the philosophical midpoint of want vs. worth.`,
+      ],
+    };
+    const arr = pools[kind];
+    // Stable pick based on inputs so it doesn't flicker on every drag
+    const seed = Math.floor((state.regular + state.sale + state.rate) * 7) % arr.length;
+    return arr[seed];
+  }
+
+  // ---------- Drag interaction ----------
+  let dragging = false;
+
+  function pointerPos(e) {
+    const rect = els.canvas.getBoundingClientRect();
+    const p = e.touches && e.touches[0] ? e.touches[0] : e;
+    return { x: p.clientX - rect.left, y: p.clientY - rect.top };
+  }
+  function handlePointer(e) {
+    if (state.breakevenMin == null) return;
+    const { x } = pointerPos(e);
+    const area = plotArea();
+    const dom = getDomain();
+    let t = xToT(x, dom, area);
+    t = Math.max(dom.tMin, Math.min(dom.tMax, t));
+    state.waitMin = t;
+    drawGraph();
+    updateReadouts();
+    updateDecision();
+  }
+
+  els.canvas.addEventListener('pointerdown', (e) => {
+    if (state.breakevenMin == null) return;
+    dragging = true;
+    els.canvas.setPointerCapture(e.pointerId);
+    handlePointer(e);
+  });
+  els.canvas.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    handlePointer(e);
+  });
+  els.canvas.addEventListener('pointerup', (e) => {
+    dragging = false;
+    try { els.canvas.releasePointerCapture(e.pointerId); } catch(_) {}
+  });
+  els.canvas.addEventListener('pointercancel', () => { dragging = false; });
+
+  // Touch fallback for older iOS Safari behavior
+  els.canvas.addEventListener('touchmove', (e) => { e.preventDefault(); }, { passive: false });
+
+  // Resize handling
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (state.breakevenMin != null) {
+        setupCanvas();
+        drawGraph();
+      }
+    }, 80);
+  });
+
+  // ---------- Share ----------
+  function updateShareEnabled() {
+    els.shareBtn.disabled = state.breakevenMin == null;
+  }
+
+  function buildShareText() {
+    const n = netAt(state.waitMin);
+    const verdict = n > 0.5 ? "Worth it 💅" : n < -0.5 ? "Walk away 🚫" : "Break even ⚖️";
+    const name = state.dealName ? state.dealName : 'this deal';
+    return [
+      `Sticky Girl Math — ${name}`,
+      `Reg $${state.regular.toFixed(2)} → Sale $${state.sale.toFixed(2)}  (save $${state.savings.toFixed(2)})`,
+      `Hourly: $${state.rate}/hr`,
+      `Break-even: ${fmtMin(state.breakevenMin)}`,
+      `Wait: ${fmtMin(state.waitMin)} → net ${n >= 0 ? '+' : '−'}$${Math.abs(n).toFixed(2)}`,
+      `Verdict: ${verdict}`,
+    ].join('\n');
+  }
+
+  els.shareBtn.addEventListener('click', async () => {
+    if (state.breakevenMin == null) return;
+    const text = buildShareText();
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'Sticky Girl Math', text });
+        return;
+      } catch(_) { /* fall through to clipboard */ }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Copied to clipboard');
+    } catch(_) {
+      showToast('Could not copy');
+    }
+  });
+
+  let toastTimer;
+  function showToast(msg) {
+    els.toast.textContent = msg;
+    els.toast.classList.add('visible');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.remove('visible'), 1800);
+  }
+
+  // ---------- Formatters ----------
+  function fmtMoney(n) {
+    if (!Number.isFinite(n)) return '$—';
+    const abs = Math.abs(n);
+    if (abs >= 1000) return '$' + abs.toLocaleString('en-US', { maximumFractionDigits: 0 });
+    if (abs >= 100) return '$' + abs.toFixed(0);
+    return '$' + abs.toFixed(2);
+  }
+  function fmtMin(m) {
+    if (!Number.isFinite(m)) return '— min';
+    if (m >= 60) {
+      const h = m / 60;
+      if (h >= 10) return h.toFixed(0) + ' hr';
+      return h.toFixed(1) + ' hr';
+    }
+    if (m >= 10) return m.toFixed(0) + ' min';
+    return m.toFixed(1) + ' min';
+  }
+
+  // ---------- Initial paint ----------
+  setupCanvas();
+})();
+</script>
+</body>
+</html>
