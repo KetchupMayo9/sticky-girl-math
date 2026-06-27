@@ -8,6 +8,11 @@ Sticky Girl Math reframes everyday discounts as opportunity-cost decisions. Punc
 
 The math is real. The voice is "girl math": your smartest friend, who happens to do spreadsheets.
 
+## Widgets in the suite
+
+- **Queue Calculator** (`index.html`) — the original break-even calculator: is this deal worth your time?
+- **I Earned This** (`i-earned-this.html`) — a receipt builder that tallies your week's smart choices into an "earned" reward. It's girl math, pointed the other way. Full write-up: [ABOUT.md](ABOUT.md).
+
 ## Try it
 
 On the live site, tap a preset (Boba, Serum Sale, Free Ship, Warehouse Sale) and drag the dot along the curve. The dot glows green when you're winning, amber at break-even, red once the queue has eaten your savings.
