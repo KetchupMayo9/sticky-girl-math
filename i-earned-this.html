@@ -922,14 +922,261 @@
     return lines.join('\n');
   }
 
+  // ---------- Share image (9:16 story card) ----------
+  async function ensureFonts() {
+    if (!document.fonts || !document.fonts.load) return;
+    const specs = [
+      "96px 'DM Sans'", "700 84px 'DM Sans'", "italic 32px 'DM Sans'",
+      "700 40px 'DM Sans'", "500 34px 'DM Sans'", "500 26px 'DM Sans'",
+      "700 104px 'Space Mono'", "700 36px 'Space Mono'", "700 32px 'Space Mono'",
+    ];
+    try { await Promise.all(specs.map(s => document.fonts.load(s))); await document.fonts.ready; }
+    catch (_) { /* draw with whatever's available */ }
+  }
+
+  function srRoundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
+
+  function brandGrad(g, x0, x1) {
+    const grd = g.createLinearGradient(x0, 0, x1, 0);
+    grd.addColorStop(0, '#f5c6a0');
+    grd.addColorStop(0.5, '#e8a0c0');
+    grd.addColorStop(1, '#c0a0e8');
+    return grd;
+  }
+
+  function fitText(g, str, maxW) {
+    if (g.measureText(str).width <= maxW) return str;
+    let s = str;
+    while (s.length > 1 && g.measureText(s + '…').width > maxW) s = s.slice(0, -1);
+    return s + '…';
+  }
+
+  function wrapText(g, str, maxW, maxLines) {
+    const words = String(str).split(/\s+/);
+    const lines = [];
+    let cur = '';
+    for (const w of words) {
+      const t = cur ? cur + ' ' + w : w;
+      if (cur && g.measureText(t).width > maxW) {
+        lines.push(cur); cur = w;
+        if (lines.length === maxLines) break;
+      } else { cur = t; }
+    }
+    if (lines.length < maxLines && cur) lines.push(cur);
+    if (lines.length) lines[lines.length - 1] = fitText(g, lines[lines.length - 1], maxW);
+    return lines;
+  }
+
+  function downloadBlob(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  async function buildShareImageBlob() {
+    await ensureFonts();
+    const W = 1080, H = 1920, M = 72;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const g = cv.getContext('2d');
+
+    // Background + soft brand glows
+    g.fillStyle = '#1a1118';
+    g.fillRect(0, 0, W, H);
+    function glow(cx, cy, rad, rgb, a) {
+      const rg = g.createRadialGradient(cx, cy, 0, cx, cy, rad);
+      rg.addColorStop(0, `rgba(${rgb},${a})`);
+      rg.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = rg; g.fillRect(0, 0, W, H);
+    }
+    glow(150, 210, 720, '245,198,160', 0.16);
+    glow(W - 110, H - 250, 780, '192,160,232', 0.16);
+    glow(W / 2, 1160, 640, '232,160,192', 0.12);
+
+    // Confetti (fixed positions, on-brand)
+    const confetti = [
+      [120,520,'✨',40,0.5],[980,430,'✨',34,0.45],[90,1190,'$',46,0.16],
+      [1005,1080,'✨',30,0.4],[150,1520,'✨',36,0.4],[935,1560,'$',40,0.14],
+      [520,140,'✨',26,0.5],[60,840,'$',34,0.13],[1015,770,'✨',26,0.4],
+    ];
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    confetti.forEach(([x, y, ch, sz, al]) => {
+      g.globalAlpha = al;
+      g.font = ch === '$' ? `700 ${sz}px 'Space Mono'` : `${sz}px 'DM Sans'`;
+      g.fillStyle = ch === '$' ? '#a0d8a0' : '#e8a0c0';
+      g.fillText(ch, x, y);
+    });
+    g.globalAlpha = 1;
+
+    // Header
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = "96px 'DM Sans'"; g.fillStyle = '#f5e6d8';
+    g.fillText('💅', W / 2, 158);
+    g.font = "700 84px 'DM Sans'"; g.fillStyle = brandGrad(g, W / 2 - 280, W / 2 + 280);
+    g.fillText('I Earned This', W / 2, 284);
+    g.font = "italic 32px 'DM Sans'"; g.fillStyle = '#e8a0c0';
+    g.fillText('girl math · pointed the other way', W / 2, 348);
+
+    // Receipt data (cap rows so it always fits)
+    const total = currentTotal();
+    const all = items.slice();
+    const MAX_ROWS = 7;
+    let rows = all, extra = 0;
+    if (all.length > MAX_ROWS) { rows = all.slice(0, MAX_ROWS - 1); extra = all.length - rows.length; }
+    const rowCount = rows.length + (extra > 0 ? 1 : 0);
+
+    // Receipt card geometry
+    const cardX = M, cardW = W - 2 * M, pad = 46;
+    const cardTop = 410, headerH = 152, rowH = 74;
+    const itemsTop = cardTop + headerH;
+    const divider2Y = itemsTop + rowCount * rowH + 6;
+    const totalLabelY = divider2Y + 56;
+    const totalValueY = totalLabelY + 96;
+    const cardBottom = totalValueY + 66;
+    const cardH = cardBottom - cardTop;
+
+    // Card background (paper gradient)
+    const cg = g.createLinearGradient(0, cardTop, 0, cardBottom);
+    cg.addColorStop(0, '#2e2230'); cg.addColorStop(0.12, '#2a1f28'); cg.addColorStop(1, '#251a22');
+    g.fillStyle = cg; srRoundRect(g, cardX, cardTop, cardW, cardH, 28); g.fill();
+    g.strokeStyle = '#3a2a35'; g.lineWidth = 2; srRoundRect(g, cardX, cardTop, cardW, cardH, 28); g.stroke();
+
+    // Card title
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = "700 32px 'Space Mono'"; g.fillStyle = '#e8d5c8';
+    g.fillText('★   I EARNED THIS   ★', W / 2, cardTop + 72);
+
+    function dashed(y) {
+      g.strokeStyle = '#3a2a35'; g.lineWidth = 2; g.setLineDash([8, 8]);
+      g.beginPath(); g.moveTo(cardX + pad, y); g.lineTo(cardX + cardW - pad, y); g.stroke();
+      g.setLineDash([]);
+    }
+    function dotted(y) {
+      g.strokeStyle = '#34242f'; g.lineWidth = 2; g.lineCap = 'round'; g.setLineDash([2, 9]);
+      g.beginPath(); g.moveTo(cardX + pad, y); g.lineTo(cardX + cardW - pad, y); g.stroke();
+      g.setLineDash([]); g.lineCap = 'butt';
+    }
+    dashed(cardTop + 114);
+
+    // Items
+    const leftX = cardX + pad, rightX = cardX + cardW - pad;
+    const emojiX = leftX + 6, labelX = leftX + 64;
+    rows.forEach((it, i) => {
+      const cy = itemsTop + i * rowH + rowH / 2;
+      g.textBaseline = 'middle';
+      g.textAlign = 'left'; g.font = "38px 'DM Sans'"; g.fillStyle = '#f5e6d8';
+      g.fillText(it.emoji, emojiX, cy);
+      g.textAlign = 'right'; g.font = "700 36px 'Space Mono'"; g.fillStyle = '#a0d8a0';
+      const amtStr = '+' + fmtMoney(it.amount);
+      g.fillText(amtStr, rightX, cy);
+      const amtW = g.measureText(amtStr).width;
+      g.textAlign = 'left'; g.font = "500 34px 'DM Sans'"; g.fillStyle = '#e8d5c8';
+      g.fillText(fitText(g, it.label, (rightX - amtW - 30) - labelX), labelX, cy);
+      if (i < rowCount - 1) dotted(itemsTop + (i + 1) * rowH);
+    });
+    if (extra > 0) {
+      const cy = itemsTop + rows.length * rowH + rowH / 2;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = "italic 30px 'DM Sans'"; g.fillStyle = '#8a7a70';
+      g.fillText('+ ' + extra + ' more smart choice' + (extra === 1 ? '' : 's'), W / 2, cy);
+    }
+    dashed(divider2Y);
+
+    // Total
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = "500 26px 'DM Sans'"; g.fillStyle = '#8a7a70';
+    g.fillText('T H I S   W E E K   Y O U   E A R N E D', W / 2, totalLabelY);
+    g.font = "700 104px 'Space Mono'"; g.fillStyle = brandGrad(g, W / 2 - 240, W / 2 + 240);
+    g.fillText(fmtMoney(total), W / 2, totalValueY);
+
+    // Rotated "GUILT-FREE" receipt stamp
+    g.save();
+    g.translate(cardX + cardW - 100, cardTop + 72);
+    g.rotate(-13 * Math.PI / 180);
+    g.strokeStyle = '#a0d8a0'; g.lineWidth = 3; srRoundRect(g, -94, -26, 188, 52, 26); g.stroke();
+    g.fillStyle = '#a0d8a0'; g.font = "700 22px 'Space Mono'";
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText('GUILT-FREE', 0, 1);
+    g.restore();
+
+    // Reward card
+    const idx = tierIndexFor(total), tier = REWARDS[idx];
+    const rcTop = cardBottom + 40, rcH = 210;
+    const rcg = g.createLinearGradient(0, rcTop, 0, rcTop + rcH);
+    rcg.addColorStop(0, '#2a1f28'); rcg.addColorStop(1, '#251a22');
+    g.fillStyle = rcg; srRoundRect(g, cardX, rcTop, cardW, rcH, 24); g.fill();
+    g.strokeStyle = '#3a2a35'; g.lineWidth = 2; srRoundRect(g, cardX, rcTop, cardW, rcH, 24); g.stroke();
+    g.fillStyle = brandGrad(g, cardX, cardX + 10); srRoundRect(g, cardX, rcTop + 16, 8, rcH - 32, 4); g.fill();
+
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = "84px 'DM Sans'"; g.fillStyle = '#f5e6d8';
+    g.fillText(tier.emoji, cardX + 94, rcTop + rcH / 2);
+
+    const rtX = cardX + 174, rtMaxW = cardX + cardW - pad - rtX;
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+    g.font = "500 24px 'DM Sans'"; g.fillStyle = '#8a7a70';
+    g.fillText(idx === 0 ? 'Y O U R   N E X T   M O V E' : 'Y O U   E A R N E D   T H E   R I G H T   T O', rtX, rcTop + 72);
+    g.font = "700 40px 'DM Sans'"; g.fillStyle = '#f5e6d8';
+    const rlines = wrapText(g, tier.label, rtMaxW, 2);
+    rlines.forEach((ln, i) => g.fillText(ln, rtX, rcTop + 120 + i * 48));
+    if (idx > 0 && rlines.length === 1) {
+      g.font = "italic 28px 'DM Sans'"; g.fillStyle = '#e8a0c0';
+      g.fillText('— guilt-free.', rtX, rcTop + 168);
+    }
+
+    // Footer
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = "italic 32px 'DM Sans'"; g.fillStyle = '#e8a0c0';
+    g.fillText('what did YOU earn this week?', W / 2, 1808);
+    g.font = "700 24px 'DM Sans'"; g.fillStyle = '#8a7a70';
+    g.fillText('✨   S T I C K Y   G I R L   M A T H', W / 2, 1862);
+    g.font = "22px 'Space Mono'"; g.fillStyle = '#5a4a45';
+    g.fillText('withjia-tech.github.io/sticky-girl-math', W / 2, 1904);
+
+    return await new Promise((resolve) => cv.toBlob(resolve, 'image/png', 0.95));
+  }
+
   els.shareBtn.addEventListener('click', async () => {
     if (els.shareBtn.disabled) return;
     const text = buildShareText();
+    showToast('Building your receipt…');
+
+    let blob = null;
+    try { blob = await buildShareImageBlob(); } catch (_) { blob = null; }
+
+    if (blob) {
+      const file = new File([blob], 'i-earned-this.png', { type: 'image/png' });
+      // Preferred: share the image file (the only thing IG/WhatsApp stories accept)
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: 'I Earned This', text });
+          return;
+        } catch (e) {
+          if (e && e.name === 'AbortError') return; // user dismissed the sheet
+          // otherwise fall through to download
+        }
+      }
+      // Fallback (desktop / no file-share): save image + copy caption
+      downloadBlob(blob, 'i-earned-this.png');
+      try { await navigator.clipboard.writeText(text); } catch (_) {}
+      showToast('Saved image — post it to your story ✨');
+      return;
+    }
+
+    // Ultimate fallback: text share / clipboard (canvas unavailable)
     if (navigator.share) {
-      try {
-        await navigator.share({ title: 'I Earned This', text });
-        return;
-      } catch (_) { /* fall through to clipboard */ }
+      try { await navigator.share({ title: 'I Earned This', text }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
     }
     try {
       await navigator.clipboard.writeText(text);

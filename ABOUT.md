@@ -82,9 +82,9 @@ consumption"** — young people spending on small pleasures over big-ticket item
 - **Reward ladder** — 🫧 keep going → ☕ fancy coffee ($3) → 🧋 ube matcha with bread
   ($8) → 🍜 that pho place ($15) → 🍷 Friday night out ($25) → 💅 nail appointment
   ($40) → 👟 sneakers in your cart ($60) → 👜 you know the one ($100).
-- **Share as a 9:16 story image** *(planned — current build shares text + clipboard)* —
-  will render the receipt to a 1080×1920 PNG so it posts to Instagram Stories / WhatsApp
-  Status (which reject plain text), with desktop fallback to download + copied caption.
+- **Share as a 9:16 story image** — renders the receipt to a 1080×1920 PNG and shares it
+  as a *file* (the only thing Instagram Stories / WhatsApp Status accept — they reject
+  plain text), with desktop fallback to download the image + copy the caption.
 - **Reset** — two-tap confirm ("You sure?").
 
 ---
