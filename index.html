@@ -441,6 +441,28 @@
 
 <script>
 (() => {
+  // ═══════════════════════════════════════════════════════════════
+  // STICKY GIRL MATH — SHARED MATH KERNEL  v1.0.0
+  // Last reviewed against canonical: 2026-05-24
+  // Canonical source: github.com/KetchupMayo9/sticky-girl-math
+  //
+  // IF YOU CHANGE THIS, change it in every SGM widget in the family
+  // and update both the version number and the "last reviewed" date.
+  // Everything below this fence is widget-specific and free to diverge.
+  // ═══════════════════════════════════════════════════════════════
+  function computeSavings(regular, deal) {
+    return regular - deal;
+  }
+  function computeBreakevenMinutes(savings, hourlyRate) {
+    return (savings / hourlyRate) * 60;
+  }
+  function netAt(savings, hourlyRate, minutes) {
+    return savings - (minutes / 60) * hourlyRate;
+  }
+  // ═══════════════════════════════════════════════════════════════
+  // END SHARED KERNEL — widget-specific code begins here
+  // ═══════════════════════════════════════════════════════════════
+
   // ---------- State ----------
   const state = {
     regular: null,
@@ -563,8 +585,8 @@
     state.sale = s;
     state.rate = h;
     state.dealName = els.dealName.value.trim();
-    state.savings = r - s;
-    state.breakevenMin = (state.savings / h) * 60;
+    state.savings = computeSavings(r, s);
+    state.breakevenMin = computeBreakevenMinutes(state.savings, h);
 
     // Default the drag dot to half the breakeven if not set
     if (state.waitMin === null) {
@@ -637,8 +659,8 @@
   function yToY(y, dom, area) {
     return area.y + ((dom.yMax - y) / (dom.yMax - dom.yMin)) * area.h;
   }
-  function netAt(t) {
-    return state.savings - (t / 60) * state.rate;
+  function currentNet(t) {
+    return netAt(state.savings, state.rate, t);
   }
   function xToT(x, dom, area) {
     return dom.tMin + ((x - area.x) / area.w) * (dom.tMax - dom.tMin);
@@ -711,7 +733,7 @@
     const x0 = tToX(0, dom, area);
     const y0 = yToY(state.savings, dom, area);
     const x1 = tToX(dom.tMax, dom, area);
-    const y1 = yToY(netAt(dom.tMax), dom, area);
+    const y1 = yToY(currentNet(dom.tMax), dom, area);
 
     // --- Fill area under curve, split at zero crossing for color ---
     // Positive segment fill: from x0,y0 down to xBE,yZero, back along zero to x0,yZero
@@ -772,7 +794,7 @@
     ctx.fillStyle = '#6a5a50';
     ctx.fillText('$0', area.x - 8, yZero + 3);
     ctx.fillStyle = '#e8a0a0';
-    const netMax = netAt(dom.tMax);
+    const netMax = currentNet(dom.tMax);
     ctx.fillText(fmtMoney(netMax), area.x - 8, y1 + 3);
 
     // --- Draggable dot ---
@@ -783,7 +805,7 @@
     const area = plotArea();
     const dom = getDomain();
     const t = state.waitMin;
-    const n = netAt(t);
+    const n = currentNet(t);
     const dx = tToX(t, dom, area);
     const dy = yToY(n, dom, area);
     const col = colorForNet(n);
@@ -840,7 +862,7 @@
 
   // ---------- Readouts ----------
   function updateReadouts() {
-    const n = netAt(state.waitMin);
+    const n = currentNet(state.waitMin);
     els.rWait.textContent = fmtMin(state.waitMin);
     els.rWait.className = 'r-value';
 
@@ -854,7 +876,7 @@
 
   // ---------- Decision card ----------
   function updateDecision() {
-    const n = netAt(state.waitMin);
+    const n = currentNet(state.waitMin);
     let kind, emoji, headline, body, girl;
 
     const dealLabel = state.dealName ? `"${state.dealName}"` : 'this deal';
@@ -983,8 +1005,18 @@
     els.shareBtn.disabled = state.breakevenMin == null;
   }
 
+  function buildShareUrl() {
+    const params = new URLSearchParams();
+    params.set('reg', state.regular);
+    params.set('deal', state.sale);
+    params.set('rate', state.rate);
+    if (state.dealName) params.set('name', state.dealName);
+    const base = window.location.origin + window.location.pathname;
+    return `${base}?${params.toString()}`;
+  }
+
   function buildShareText() {
-    const n = netAt(state.waitMin);
+    const n = currentNet(state.waitMin);
     const verdict = n > 0.5 ? "Worth it 💅" : n < -0.5 ? "Walk away 🚫" : "Break even ⚖️";
     const name = state.dealName ? state.dealName : 'this deal';
     return [
@@ -994,6 +1026,8 @@
       `Break-even: ${fmtMin(state.breakevenMin)}`,
       `Wait: ${fmtMin(state.waitMin)} → net ${n >= 0 ? '+' : '−'}$${Math.abs(n).toFixed(2)}`,
       `Verdict: ${verdict}`,
+      ``,
+      `Try your own deal: ${buildShareUrl()}`,
     ].join('\n');
   }
 
@@ -1041,8 +1075,32 @@
     return m.toFixed(1) + ' min';
   }
 
+  // ---------- URL-param deep linking ----------
+  // Lets share-cards land the recipient on the calculator with the deal pre-filled.
+  // Example: ?reg=13&deal=0.21&rate=30&name=Boba
+  function applyUrlParams() {
+    const params = new URLSearchParams(window.location.search);
+    const reg = parseFloat(params.get('reg'));
+    const deal = parseFloat(params.get('deal'));
+    const rate = parseFloat(params.get('rate'));
+    const name = params.get('name');
+
+    let filledAny = false;
+    if (Number.isFinite(reg) && reg > 0) { els.regular.value = reg; filledAny = true; }
+    if (Number.isFinite(deal) && deal >= 0) { els.sale.value = deal; filledAny = true; }
+    if (Number.isFinite(rate) && rate > 0) { els.rate.value = rate; filledAny = true; }
+    if (name) { els.dealName.value = name.slice(0, 60); filledAny = true; }
+
+    if (filledAny) {
+      // Sync discount from the populated sale/regular, then trigger the curve.
+      syncDiscountFromSale();
+      recalc();
+    }
+  }
+
   // ---------- Initial paint ----------
   setupCanvas();
+  applyUrlParams();
 })();
 </script>
 </body>
