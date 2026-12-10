@@ -1,0 +1,13 @@
+{
+  "family": "sticky-girl-math",
+  "widget_id": "queue-calculator",
+  "widget_name": "Sticky Girl Math",
+  "version": "0.1.0",
+  "kernel_version": "1.0.0",
+  "kernel_reviewed_on": "2026-05-24",
+  "share_format_version": "1.0.0",
+  "repo": "https://github.com/KetchupMayo9/sticky-girl-math",
+  "deploy_url": "https://ketchupmayo9.github.io/sticky-girl-math/",
+  "license": "MIT",
+  "siblings": []
+}
